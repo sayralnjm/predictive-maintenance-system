@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<!--
+  Intelligent Predictive Maintenance System — Single Page Application shell.
+  Owner: Member 4 — Frontend UI/UX & Layout Developer
+  Every visible string carries a data-i18n key (Member 6 owns translations).
+-->
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Predictive Maintenance System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css?v=2026.12.08-2">
+    <link rel="stylesheet" href="/static/css/rtl.css?v=2026.12.08-2">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+    <script type="module" src="/static/js/app.js?v=2026.12.08-2"></script>
+</head>
+<body>
+<!-- Fallback (plain script, runs even if the ES modules fail to load):
+     the login form is never submitted the old HTML way, so the password can never
+     appear in the address bar, and the user gets a clear message instead of a dead
+     button. app.js sets window.__PM_APP_READY once its handlers are attached. -->
+<script>
+    (function () {
+        var MSG = {
+            en: "The application did not load completely. Press Ctrl + F5 (Cmd + Shift + R on Mac) to reload the page.",
+            ar: "لم يكتمل تحميل التطبيق. اضغط Ctrl + F5 (أو Cmd + Shift + R على Mac) لإعادة تحميل الصفحة."
+        };
+        document.addEventListener("submit", function (e) {
+            if (!e.target || e.target.id !== "login-form" || window.__PM_APP_READY) return;
+            e.preventDefault();
+            var lang = "en";
+            try { lang = localStorage.getItem("pm.lang") === "ar" ? "ar" : "en"; } catch (err) { /* ignore */ }
+            var box = document.getElementById("login-error");
+            if (box) { box.textContent = MSG[lang]; box.hidden = false; }
+        }, true);
+    })();
+</script>
+
+<!-- ============================== LOGIN (Member 4) ============================== -->
+<section id="login-screen" class="login-screen" aria-labelledby="login-title">
+    <!-- Fields start empty: no default values and no demo credentials in the page.
+         autocomplete="off" also stops browsers from pre-filling them on load. -->
+    <form id="login-form" class="login-card" action="javascript:void(0)" method="post" autocomplete="off" novalidate>
+        <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M6 22h7l3-8 5 14 4-10 3 4h6"/></svg>
+        </div>
+        <h1 id="login-title" data-i18n="app.title">Intelligent Predictive Maintenance</h1>
+        <p class="muted" data-i18n="login.subtitle">Sign in to monitor your equipment</p>
+
+        <div class="field">
+            <label class="field-label" for="login-username" data-i18n="login.username">Username</label>
+            <input type="text" id="login-username" name="username" class="ltr-input" value=""
+                   autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>
+        </div>
+        <div class="field">
+            <label class="field-label" for="login-password" data-i18n="login.password">Password</label>
+            <div class="password-field">
+                <input type="password" id="login-password" name="password" class="ltr-input" value=""
+                       autocomplete="off" maxlength="128" required>
+                <button type="button" class="pw-toggle" data-toggle-password aria-pressed="false" aria-controls="login-password"></button>
+            </div>
+        </div>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-block" id="login-submit" data-i18n="login.submit">Sign in</button>
+        <button type="button" class="btn btn-ghost lang-toggle" data-action="toggle-lang">العربية</button>
+    </form>
+</section>
+
+<!-- ============================== APP SHELL (Member 4) ============================== -->
+<div id="app" class="app-shell" hidden>
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-mark small" aria-hidden="true">
+                <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M6 22h7l3-8 5 14 4-10 3 4h6"/></svg>
+            </div>
+            <span data-i18n="app.short">Maintenance AI</span>
+        </div>
+        <nav class="nav" aria-label="Main">
+            <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◱</span><span data-i18n="nav.dashboard">Dashboard</span></button>
+            <button class="nav-item" data-page="predict"><span class="nav-icon">◎</span><span data-i18n="nav.predict">Prediction</span></button>
+            <button class="nav-item" data-page="dataset"><span class="nav-icon">⇪</span><span data-i18n="nav.dataset">Dataset</span></button>
+            <button class="nav-item" data-page="models"><span class="nav-icon">⌬</span><span data-i18n="nav.models">Models</span></button>
+            <button class="nav-item" data-page="reports"><span class="nav-icon">☰</span><span data-i18n="nav.reports">Reports</span></button>
+            <button class="nav-item" data-page="profile"><span class="nav-icon">◉</span><span data-i18n="nav.profile">Profile</span></button>
+        </nav>
+        <button class="nav-item nav-logout" data-action="logout"><span class="nav-icon">⏻</span><span data-i18n="nav.logout">Logout</span></button>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <h2 id="page-title" data-i18n="nav.dashboard">Dashboard</h2>
+            <div class="topbar-right">
+                <span class="status-pill" id="model-status-pill"><span class="dot"></span><span id="model-status-text">—</span></span>
+                <button class="btn btn-ghost lang-toggle" data-action="toggle-lang">العربية</button>
+                <div class="user-chip"><span class="avatar" id="user-avatar"></span><span id="user-name"></span></div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- ---------------- DASHBOARD (layout: M4, charts & cards: M5) ---------------- -->
+            <section class="page active" id="page-dashboard">
+                <div class="stats-grid">
+                    <article class="stat-card"><p class="stat-label" data-i18n="stats.total">Total Predictions</p><p class="stat-value" id="stat-total">0</p><p class="stat-sub"><span id="stat-devices">0</span> <span data-i18n="stats.devices">devices</span></p></article>
+                    <article class="stat-card risk"><p class="stat-label" data-i18n="stats.risk">At-Risk</p><p class="stat-value" id="stat-risk">0</p><p class="stat-sub" id="stat-risk-pct">0%</p></article>
+                    <article class="stat-card ok"><p class="stat-label" data-i18n="stats.normal">Normal</p><p class="stat-value" id="stat-normal">0</p><p class="stat-sub" id="stat-normal-pct">0%</p></article>
+                    <article class="stat-card"><p class="stat-label" data-i18n="stats.confidence">Avg. Confidence</p><p class="stat-value" id="stat-confidence">—</p><p class="stat-sub" data-i18n="stats.confidenceSub">model certainty</p></article>
+                    <article class="stat-card accent"><p class="stat-label" data-i18n="stats.accuracy">Test Accuracy</p>
+                        <div class="acc-list" id="stat-accuracy"></div>
+                    </article>
+                </div>
+
+                <div class="grid-2">
+                    <article class="panel">
+                        <h3 data-i18n="dash.statusChart">Equipment Status</h3>
+                        <div class="chart-box"><canvas id="chart-status" aria-label="Status distribution"></canvas>
+                            <p class="empty-chart" id="chart-status-empty" data-i18n="common.noData">No predictions yet</p></div>
+                    </article>
+                    <article class="panel">
+                        <h3 data-i18n="dash.trendChart">Risk Probability — Last 20 Predictions</h3>
+                        <div class="chart-box"><canvas id="chart-trend" aria-label="Risk trend"></canvas></div>
+                    </article>
+                </div>
+
+                <article class="panel">
+                    <div class="panel-head">
+                        <h3 data-i18n="dash.recent">Recent Predictions</h3>
+                        <button class="btn btn-ghost btn-sm" data-page-link="reports" data-i18n="dash.viewAll">View all</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr>
+                                <th data-i18n="table.reportId">Report ID</th><th data-i18n="table.device">Device</th>
+                                <th data-i18n="table.condition">Condition</th><th data-i18n="table.risk">Risk</th>
+                                <th data-i18n="table.model">Model</th><th data-i18n="table.time">Time</th>
+                            </tr></thead>
+                            <tbody id="recent-table"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+            <!-- ---------------- PREDICTION (Member 4) ---------------- -->
+            <section class="page" id="page-predict">
+                <div class="predict-layout">
+                    <form id="predict-form" class="panel" novalidate>
+                        <div class="panel-head">
+                            <h3 data-i18n="predict.title">Predict Equipment Risk</h3>
+                            <button type="button" class="btn btn-ghost btn-sm" data-action="load-sample" data-i18n="predict.sample">Load sample</button>
+                        </div>
+                        <div class="form-grid">
+                            <label class="field span-2"><span data-i18n="predict.model">Active ML model</span>
+                                <select id="inp-model" name="model_type">
+                                    <option value="Random Forest">Random Forest</option>
+                                    <option value="Decision Tree">Decision Tree</option>
+                                </select>
+                            </label>
+                            <label class="field span-2"><span data-i18n="predict.device">Device name / type</span>
+                                <input type="text" id="inp-device" name="device_name" maxlength="100" required placeholder="Main Pump A1">
+                            </label>
+                            <label class="field"><span data-i18n="feature.temperature">Temperature (°C)</span>
+                                <input type="number" name="temperature" step="0.1" min="-50" max="250" required placeholder="75.0"></label>
+                            <label class="field"><span data-i18n="feature.vibration">Vibration (mm/s)</span>
+                                <input type="number" name="vibration" step="0.01" min="0" max="50" required placeholder="1.2"></label>
+                            <label class="field"><span data-i18n="feature.pressure">Pressure (PSI)</span>
+                                <input type="number" name="pressure" step="0.1" min="0" max="1000" required placeholder="120"></label>
+                            <label class="field"><span data-i18n="feature.humidity">Humidity (%)</span>
+                                <input type="number" name="humidity" step="0.1" min="0" max="100" required placeholder="45"></label>
+                            <label class="field"><span data-i18n="feature.hours">Operating hours</span>
+                                <input type="number" name="hours" step="0.1" min="0" max="100000" required placeholder="150"></label>
+                            <label class="field"><span data-i18n="feature.load">Load (%)</span>
+                                <input type="number" name="load" step="0.1" min="0" max="200" required placeholder="60"></label>
+                            <label class="field span-2"><span data-i18n="feature.speed">Speed (RPM)</span>
+                                <input type="number" name="speed" step="1" min="0" max="30000" required placeholder="1500"></label>
+                        </div>
+                        <p id="predict-error" class="form-error" role="alert" hidden></p>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary grow" id="btn-predict" data-i18n="predict.submit">Predict &amp; save</button>
+                            <button type="button" class="btn btn-danger" data-action="clear-form" data-i18n="predict.clear">Clear</button>
+                        </div>
+                    </form>
+
+                    <article class="panel result-panel" id="result-panel" aria-live="polite">
+                        <div class="result-empty" id="result-empty">
+                            <div class="radar" aria-hidden="true"></div>
+                            <p data-i18n="result.empty">Enter sensor readings and run a prediction to see the result here.</p>
+                        </div>
+                        <div class="result-body" id="result-body" hidden>
+                            <p class="muted small" id="res-rep"></p>
+                            <div class="result-status" id="res-status"></div>
+                            <div class="gauge"><div class="gauge-fill" id="res-gauge"></div></div>
+                            <div class="result-metrics">
+                                <div><span class="muted small" data-i18n="result.risk">Risk probability</span><b id="res-risk"></b></div>
+                                <div><span class="muted small" data-i18n="result.confidence">Confidence</span><b id="res-confidence"></b></div>
+                                <div><span class="muted small" data-i18n="result.model">Model</span><b id="res-model"></b></div>
+                            </div>
+                            <h4 data-i18n="result.recommendation">Recommendation</h4>
+                            <p id="res-recommendation"></p>
+                            <ul class="drivers" id="res-drivers"></ul>
+                            <button class="btn btn-ghost btn-block" data-page-link="reports" data-i18n="result.viewReports">View full reports</button>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ---------------- DATASET (Member 4 layout, Member 3 endpoint) ---------------- -->
+            <section class="page" id="page-dataset">
+                <div class="grid-2 align-start">
+                    <article class="panel">
+                        <h3 data-i18n="dataset.title">Upload Training Dataset</h3>
+                        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-describedby="dropzone-hint">
+                            <div class="dz-icon" aria-hidden="true">⇪</div>
+                            <p data-i18n="dataset.drop">Drag &amp; drop a CSV or Excel file here</p>
+                            <p class="muted small" id="dropzone-hint" data-i18n="dataset.or">or click to browse (max 10 MB)</p>
+                            <p class="dz-file" id="dz-file"></p>
+                            <input type="file" id="file-input" accept=".csv,.xlsx,.xls" hidden>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary grow" id="btn-upload" data-action="upload" disabled data-i18n="dataset.upload">Upload &amp; retrain</button>
+                            <button class="btn btn-ghost" data-action="reset-models" data-i18n="dataset.reset">Reset to baseline</button>
+                        </div>
+                        <div id="upload-result" class="upload-result" hidden></div>
+                    </article>
+                    <article class="panel">
+                        <h3 data-i18n="dataset.formatTitle">Required format</h3>
+                        <p class="muted" data-i18n="dataset.formatText">One row per reading. Column names are matched case-insensitively; common aliases (e.g. rpm, temp) are accepted.</p>
+                        <div class="table-wrap">
+                            <table class="table compact">
+                                <thead><tr><th data-i18n="dataset.column">Column</th><th data-i18n="dataset.meaning">Meaning</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>temperature</code></td><td data-i18n="feature.temperature">Temperature (°C)</td></tr>
+                                    <tr><td><code>vibration</code></td><td data-i18n="feature.vibration">Vibration (mm/s)</td></tr>
+                                    <tr><td><code>pressure</code></td><td data-i18n="feature.pressure">Pressure (PSI)</td></tr>
+                                    <tr><td><code>humidity</code></td><td data-i18n="feature.humidity">Humidity (%)</td></tr>
+                                    <tr><td><code>hours</code></td><td data-i18n="feature.hours">Operating hours</td></tr>
+                                    <tr><td><code>load</code></td><td data-i18n="feature.load">Load (%)</td></tr>
+                                    <tr><td><code>speed</code></td><td data-i18n="feature.speed">Speed (RPM)</td></tr>
+                                    <tr><td><code>target</code></td><td data-i18n="dataset.targetMeaning">0 = Normal, 1 = At-Risk</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <a class="btn btn-ghost btn-sm" href="/static/sample_equipment_data.csv" download data-i18n="dataset.sample">Download sample CSV</a>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ---------------- MODELS (Member 5 visualisation) ---------------- -->
+            <section class="page" id="page-models">
+                <article class="panel">
+                    <div class="panel-head">
+                        <h3 data-i18n="models.title">Model Evaluation (held-out test set)</h3>
+                        <p class="muted small" id="models-meta"></p>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr>
+                                <th data-i18n="models.name">Model</th><th data-i18n="models.accuracy">Accuracy</th>
+                                <th data-i18n="models.precision">Precision</th><th data-i18n="models.recall">Recall</th>
+                                <th data-i18n="models.f1">F1-score</th><th data-i18n="models.action">Status</th>
+                            </tr></thead>
+                            <tbody id="models-table"></tbody>
+                        </table>
+                    </div>
+                </article>
+                <article class="panel">
+                    <h3 data-i18n="models.importance">Feature Importance</h3>
+                    <div class="chart-box tall"><canvas id="chart-importance" aria-label="Feature importance"></canvas></div>
+                </article>
+            </section>
+
+            <!-- ---------------- REPORTS (Member 5) ---------------- -->
+            <section class="page" id="page-reports">
+                <article class="panel">
+                    <div class="panel-head wrap">
+                        <h3 data-i18n="reports.title">Generated System Reports</h3>
+                        <div class="toolbar">
+                            <span class="muted small" id="selection-count"></span>
+                            <button class="btn btn-ghost btn-sm" id="btn-select-all" data-action="select-all" data-i18n="reports.selectAll">Select all</button>
+                            <button class="btn btn-primary btn-sm" id="btn-export-selected" data-action="export-selected" hidden data-i18n="reports.exportSelected">Export selected</button>
+                            <button class="btn btn-danger btn-sm" id="btn-delete-selected" data-action="delete-selected" hidden data-i18n="reports.deleteSelected">Delete selected</button>
+                            <button class="btn btn-danger btn-sm dashed" data-action="delete-all" data-i18n="reports.deleteAll">Delete all</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr>
+                                <th class="center"><input type="checkbox" id="chk-header" aria-label="Select all"></th>
+                                <th class="center">#</th>
+                                <th data-i18n="table.reportId">Report ID</th><th data-i18n="table.device">Device</th>
+                                <th data-i18n="table.model">Model</th><th data-i18n="table.time">Date &amp; time</th>
+                                <th data-i18n="table.condition">Condition</th><th data-i18n="table.risk">Risk</th>
+                                <th data-i18n="table.confidence">Confidence</th><th class="center" data-i18n="table.actions">Actions</th>
+                            </tr></thead>
+                            <tbody id="reports-table"></tbody>
+                        </table>
+                    </div>
+                    <p class="empty-state" id="reports-empty" data-i18n="reports.empty">No reports yet. Run a prediction to create one.</p>
+                </article>
+            </section>
+
+            <!-- ---------------- PROFILE (Member 4) ---------------- -->
+            <section class="page" id="page-profile">
+                <div class="profile-layout">
+                    <article class="panel profile-card">
+                        <div class="profile-avatar" id="profile-avatar">A</div>
+                        <h3 id="profile-name"></h3>
+                        <p class="mono muted" id="profile-username"></p>
+                        <p class="profile-role" id="profile-role"></p>
+                        <p class="profile-meta muted"><span data-i18n="profile.lastLogin">Last sign-in</span>: <span class="mono" id="profile-last-login">—</span></p>
+                    </article>
+                    <article class="panel">
+                        <h3 data-i18n="profile.details">User details</h3>
+                        <form id="profile-form" class="form-grid" novalidate>
+                            <label class="field"><span data-i18n="profile.fullName">Full name</span><input type="text" name="full_name" maxlength="100" required></label>
+                            <label class="field"><span data-i18n="profile.username">Username</span><input type="text" name="username" class="ltr-input" readonly tabindex="-1" aria-readonly="true"></label>
+                            <label class="field"><span data-i18n="profile.roleLabel">Role</span><input type="text" name="role" maxlength="100"></label>
+                            <label class="field"><span data-i18n="profile.department">Department</span><input type="text" name="department" maxlength="100"></label>
+                            <label class="field span-2"><span data-i18n="profile.email">Email address</span><input type="email" name="email" maxlength="254" required></label>
+                            <p class="form-error span-2" id="profile-error" role="alert" hidden></p>
+                            <div class="form-actions span-2"><button type="submit" class="btn btn-primary" id="profile-submit" data-i18n="profile.save">Save changes</button></div>
+                        </form>
+                    </article>
+                </div>
+                <article class="panel">
+                    <h3 data-i18n="password.title">Change password</h3>
+                    <p class="muted password-hint" data-i18n="password.hint">Use at least 8 characters, including at least one letter and one digit.</p>
+                    <form id="password-form" class="form-grid password-form" autocomplete="off" novalidate>
+                        <div class="field span-2">
+                            <label class="field-label" for="pw-current" data-i18n="password.current">Current password</label>
+                            <div class="password-field">
+                                <input type="password" id="pw-current" name="current_password" class="ltr-input" autocomplete="off" maxlength="128" required>
+                                <button type="button" class="pw-toggle" data-toggle-password aria-pressed="false" aria-controls="pw-current"></button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="pw-new" data-i18n="password.new">New password</label>
+                            <div class="password-field">
+                                <input type="password" id="pw-new" name="new_password" class="ltr-input" autocomplete="new-password" maxlength="128" required>
+                                <button type="button" class="pw-toggle" data-toggle-password aria-pressed="false" aria-controls="pw-new"></button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="pw-confirm" data-i18n="password.confirm">Confirm new password</label>
+                            <div class="password-field">
+                                <input type="password" id="pw-confirm" name="confirm_password" class="ltr-input" autocomplete="new-password" maxlength="128" required>
+                                <button type="button" class="pw-toggle" data-toggle-password aria-pressed="false" aria-controls="pw-confirm"></button>
+                            </div>
+                        </div>
+                        <p class="form-error span-2" id="password-error" role="alert" hidden></p>
+                        <p class="form-success span-2" id="password-success" role="status" hidden></p>
+                        <div class="form-actions span-2"><button type="submit" class="btn btn-primary" id="password-submit" data-i18n="password.submit">Change password</button></div>
+                    </form>
+                </article>
+                <article class="panel">
+                    <h3 data-i18n="profile.activity">Recent system activity</h3>
+                    <div class="table-wrap">
+                        <table class="table compact">
+                            <thead><tr><th data-i18n="logs.time">Time</th><th data-i18n="logs.level">Level</th><th data-i18n="logs.event">Event</th><th data-i18n="logs.message">Message</th></tr></thead>
+                            <tbody id="logs-table"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- ============================== DETAILS MODAL (Member 5) ============================== -->
+<div class="modal" id="details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title" hidden>
+    <div class="modal-card">
+        <div class="modal-head">
+            <h3 id="details-title" data-i18n="modal.title">Prediction details</h3>
+            <button class="icon-btn" data-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-grid" id="details-grid"></div>
+        <h4 data-i18n="result.recommendation">Recommendation</h4>
+        <p id="details-recommendation"></p>
+        <ul class="drivers" id="details-drivers"></ul>
+        <button class="btn btn-ghost btn-block" data-action="close-modal" data-i18n="common.close">Close</button>
+    </div>
+</div>
+
+<!-- ============================== CONFIRM DIALOG + TOASTS (Member 6) ============================== -->
+<div class="modal" id="confirm-modal" role="alertdialog" aria-modal="true" hidden>
+    <div class="modal-card small">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-message" class="muted"></p>
+        <div class="form-actions">
+            <button class="btn btn-ghost grow" id="confirm-cancel" data-i18n="common.cancel">Cancel</button>
+            <button class="btn btn-danger grow" id="confirm-ok" data-i18n="common.confirm">Confirm</button>
+        </div>
+    </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+</body>
+</html>

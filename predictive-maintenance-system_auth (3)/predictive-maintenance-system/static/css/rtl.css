@@ -1,0 +1,51 @@
+/* =========================================================================
+   Arabic / RTL adjustments. Layout direction itself is handled by logical
+   CSS properties in styles.css; this file only covers what those can't.
+   Owner: Member 6 — QA, Localization & System Integration Lead
+   ========================================================================= */
+
+html[lang="ar"] body,
+html[lang="ar"] .btn,
+html[lang="ar"] input,
+html[lang="ar"] select {
+    font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+/* Arabic script needs no letter-spacing or uppercase transforms. */
+html[lang="ar"] .stat-label,
+html[lang="ar"] .field > span,
+html[lang="ar"] .field > .field-label,
+html[lang="ar"] .table th,
+html[lang="ar"] h4,
+html[lang="ar"] .modal-grid label {
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* Numbers, IDs, codes and dates stay left-to-right inside RTL text. */
+[dir="rtl"] .mono,
+[dir="rtl"] code,
+[dir="rtl"] .stat-value,
+[dir="rtl"] .dz-file,
+[dir="rtl"] input[type=number],
+[dir="rtl"] input[type=email] {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+[dir="rtl"] input[type=number],
+[dir="rtl"] input[type=email] { text-align: right; }
+
+/* Usernames and passwords are typed in Latin characters: keep them left-to-right
+   (also when a password is revealed and the input becomes type="text"), while
+   the text still starts at the right edge like the rest of the Arabic form. */
+[dir="rtl"] .ltr-input {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: right;
+}
+/* The eye button sits at the inline end (the left edge in RTL), so keep the
+   padding on that side even though the input text itself is LTR. */
+[dir="rtl"] .password-field .ltr-input {
+    padding-inline-end: 12px;
+    padding-left: 44px;
+}
